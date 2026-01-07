@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photon Cloud Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+        body { font-family: 'JetBrains Mono', monospace; background-color: #0f0f11; color: #e0e0e0; }
+        .input-group { background: #18181b; padding: 12px; border-radius: 8px; border: 1px solid #27272a; margin-bottom: 10px; }
+        .slider { -webkit-appearance: none; width: 100%; height: 4px; background: #3f3f46; border-radius: 2px; outline: none; }
+        .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: #8b5cf6; border-radius: 50%; cursor: pointer; }
+        input[type="color"] { -webkit-appearance: none; border: none; width: 32px; height: 32px; background: none; cursor: pointer; }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 6px; }
+        .btn { transition: all 0.2s; }
+        .btn:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex justify-center">
+
+    <div class="w-full max-w-md">
+        <div class="flex items-center justify-between mb-6">
+            <h1 class="text-2xl font-bold text-violet-500">Photon <span class="text-white">Panel</span></h1>
+            <div class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+        </div>
+
+        <!-- ESP Settings -->
+        <div class="space-y-4">
+            
+            <!-- Box Type -->
+            <div class="input-group">
+                <label class="block text-sm text-gray-400 mb-2">Box Type</label>
+                <select id="box_type" class="w-full bg-black border border-gray-700 rounded p-2 text-sm focus:border-violet-500 outline-none">
+                    <option value="0">Off</option>
+                    <option value="1">Full Box</option>
+                    <option value="2">Corner Box</option>
+                </select>
+            </div>
+
+            <!-- Box Color -->
+            <div class="input-group flex justify-between items-center">
+                <label class="text-sm">Box Color</label>
+                <input type="color" id="box_color" value="#ffffff">
+            </div>
+
+            <!-- Fill Box -->
+            <div class="input-group flex justify-between items-center">
+                <label class="text-sm">Fill Box</label>
+                <input type="checkbox" id="fill_enabled" class="w-5 h-5 accent-violet-500">
+            </div>
+             <!-- Fill Color -->
+             <div class="input-group flex justify-between items-center">
+                <label class="text-sm">Fill Color</label>
+                <input type="color" id="fill_color" value="#ffffff">
+            </div>
+
+            <!-- Name ESP -->
+            <div class="input-group flex justify-between items-center">
+                <label class="text-sm">Name ESP</label>
+                <input type="checkbox" id="name_enabled" checked class="w-5 h-5 accent-violet-500">
+            </div>
+
+            <!-- Weapon ESP -->
+            <div class="input-group flex justify-between items-center">
+                <label class="text-sm">Weapon ESP</label>
+                <input type="checkbox" id="weapon_enabled" checked class="w-5 h-5 accent-violet-500">
+            </div>
+
+            <!-- Health Bar -->
+            <div class="input-group flex justify-between items-center">
+                <label class="text-sm">Health Bar</label>
+                <input type="checkbox" id="hp_bar_enabled" checked class="w-5 h-5 accent-violet-500">
+            </div>
+
+            <!-- HP Type -->
+             <div class="input-group">
+                <label class="block text-sm text-gray-400 mb-2">HP Style</label>
+                <select id="hp_type" class="w-full bg-black border border-gray-700 rounded p-2 text-sm focus:border-violet-500 outline-none">
+                    <option value="0">Health Based (Green->Red)</option>
+                    <option value="1">Gradient Custom</option>
+                </select>
+            </div>
+
+        </div>
+
+        <!-- Output -->
+        <div class="mt-6">
+            <label class="text-xs text-gray-500 uppercase font-bold">Config JSON (Host this content)</label>
+            <textarea id="json_output" class="w-full h-32 bg-black border border-gray-800 rounded p-2 text-xs text-green-400 font-mono mt-2 outline-none" readonly></textarea>
+            <button onclick="copyJson()" class="btn w-full mt-2 bg-violet-600 hover:bg-violet-700 text-white font-bold py-2 px-4 rounded">
+                Copy JSON
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const inputs = [
+            'box_type', 'box_color', 'fill_enabled', 'fill_color', 
+            'name_enabled', 'weapon_enabled', 'hp_bar_enabled', 'hp_type'
+        ];
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16) / 255,
+                g: parseInt(result[2], 16) / 255,
+                b: parseInt(result[3], 16) / 255,
+                a: 1
+            } : null;
+        }
+
+        function updateJson() {
+            const data = {
+                box_type: parseInt(document.getElementById('box_type').value),
+                box_color: hexToRgb(document.getElementById('box_color').value),
+                fill_enabled: document.getElementById('fill_enabled').checked,
+                fill_color: hexToRgb(document.getElementById('fill_color').value),
+                name_enabled: document.getElementById('name_enabled').checked,
+                weapon_enabled: document.getElementById('weapon_enabled').checked,
+                hp_bar_enabled: document.getElementById('hp_bar_enabled').checked,
+                hp_type: parseInt(document.getElementById('hp_type').value)
+            };
+            
+            // Adjust alpha for fill manually for demo
+            if(data.fill_color) data.fill_color.a = 0.5;
+
+            document.getElementById('json_output').value = JSON.stringify(data, null, 2);
+        }
+
+        inputs.forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('input', updateJson);
+            el.addEventListener('change', updateJson);
+        });
+
+        function copyJson() {
+            const copyText = document.getElementById("json_output");
+            copyText.select();
+            document.execCommand("copy");
+            alert("Copied! Now host this JSON on a raw URL (like Pastebin raw or your own API) and put the link in the Lua script.");
+        }
+
+        updateJson();
+    </script>
+</body>
+</html>
